@@ -18,6 +18,7 @@ class Engine:
         # filled in by run(), so reports can show how much was lost to costs
         self.charges_paid = 0.0
         self.trades_made = 0
+        self.traded_value = 0.0  # total rupees bought and sold
 
     # Returns a table with one row per day and three columns:
     # cash, holdings and total
@@ -25,6 +26,7 @@ class Engine:
         portfolio = Portfolio(self.cash)
         self.charges_paid = 0.0
         self.trades_made = 0
+        self.traded_value = 0.0
         rows = {}
         orders = None  # what the strategy wanted yesterday, waiting for today's open
 
@@ -114,6 +116,7 @@ class Engine:
         portfolio.sell(symbol, shares, price, charges)
         self.charges_paid += charges
         self.trades_made += 1
+        self.traded_value += shares * price
 
     def do_buy(self, symbol, budget, open_price, portfolio):
         price = self.costs.fill_price(open_price, True)
@@ -131,3 +134,4 @@ class Engine:
         portfolio.buy(symbol, shares, price, charges)
         self.charges_paid += charges
         self.trades_made += 1
+        self.traded_value += shares * price

@@ -73,3 +73,10 @@ def test_dates():
     days = DataHandler(fake_prices(closes)).trading_days()
     result = run(closes, start=days[3], end=days[6])
     assert len(result) == 4
+
+def test_traded_value():
+    handlers = {"AAA.NS": DataHandler(fake_prices([100, 110, 99, 120, 150]))}
+    engine = Engine(BuyAndHold("AAA.NS"), handlers, 100000, costs=Costs.none())
+    engine.run()
+    # one buy of 909 shares at 110
+    assert engine.traded_value == pytest.approx(99990)
