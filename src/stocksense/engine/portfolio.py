@@ -10,22 +10,22 @@ class Portfolio:
     def shares_of(self, stock_symbol: str) -> float:
         return self.shares_owned.get(stock_symbol, 0.0)
 
-    def buy(self, stock_symbol: str, number_of_shares: float, price: float) -> None:
+    def buy(self, stock_symbol: str, number_of_shares: float, price: float, cost: float = 0.0) -> None:
         if number_of_shares <= 0 or price <= 0:
             raise ValueError("Shares and price must be positive")
-        total_cost = number_of_shares * price
+        total_cost = number_of_shares * price + cost
         # tiny tolerance because computer decimals are slightly inexact
         if total_cost > self.cash + 0.000001:
             raise ValueError("Not enough cash for this purchase")
         self.cash -= total_cost
         self.shares_owned[stock_symbol] = self.shares_of(stock_symbol) + number_of_shares
 
-    def sell(self, stock_symbol: str, number_of_shares: float, price: float) -> None:
+    def sell(self, stock_symbol: str, number_of_shares: float, price: float, cost: float = 0.0) -> None:
         if number_of_shares <= 0 or price <= 0:
             raise ValueError("Shares and price must be positive")
         if number_of_shares > self.shares_of(stock_symbol) + 0.000001:
             raise ValueError("Cannot sell more shares than we own")
-        self.cash += number_of_shares * price
+        self.cash += number_of_shares * price - cost
         self.shares_owned[stock_symbol] = self.shares_of(stock_symbol) - number_of_shares
 
     # Total value = cash + (shares * current price) for every stock we hold.

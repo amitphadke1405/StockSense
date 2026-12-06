@@ -19,20 +19,20 @@ COLUMN_NAME_MAP = {
 
 
 def raw_file_path_for(stock_symbol: str) -> Path:
-    """Where the downloaded file for this stock is saved.
+    # Where the downloaded file for this stock is saved.
 
-    This must follow the same naming rule as scripts/download_data.py.
-    Example: "RELIANCE.NS" -> data/raw/RELIANCE_NS.parquet
-    """
+    # This must follow the same naming rule as scripts/download_data.py.
+    # Example: "RELIANCE.NS" -> data/raw/RELIANCE_NS.parquet
+    # 
     file_name = stock_symbol.replace("^", "").replace(".", "_").replace("&", "_")
     return RAW_DATA_FOLDER / f"{file_name}.parquet"
 
 
 def load_prices(stock_symbol: str) -> pd.DataFrame:
-    """Load one stock's daily prices in StockSense's standard format.
+    # Load one stock's daily prices in StockSense's standard format.
 
-    Pass the Yahoo symbol, like "RELIANCE.NS" or "^NSEI".
-    """
+    # Pass the Yahoo symbol, like "RELIANCE.NS" or "^NSEI".
+    # 
     file_path = raw_file_path_for(stock_symbol)
     if not file_path.exists():
         raise FileNotFoundError(
