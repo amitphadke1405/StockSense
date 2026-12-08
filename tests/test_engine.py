@@ -80,3 +80,14 @@ def test_traded_value():
     engine.run()
     # one buy of 909 shares at 110
     assert engine.traded_value == pytest.approx(99990)
+
+def test_trade_log():
+    handlers = {"AAA.NS": DataHandler(fake_prices([100, 110, 99, 120, 150]))}
+    engine = Engine(BuyAndHold("AAA.NS"), handlers, 100000, costs=Costs.none())
+    engine.run()
+    assert len(engine.trades) == 1
+    trade = engine.trades[0]
+    assert trade["side"] == "buy"
+    assert trade["shares"] == 909
+    assert trade["price"] == pytest.approx(110)
+    assert trade["date"] == pd.Timestamp("2024-01-02")

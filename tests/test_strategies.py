@@ -37,6 +37,9 @@ def test_buys_and_sells():
     # the buy decided on day 4 only shows up on day 5, at the day 5 price
     assert list(result["holdings"]) == pytest.approx([0, 0, 0, 0, 100000, 0, 0, 0, 99990])
     assert engine.trades_made == 3
+    assert [t["side"] for t in engine.trades] == ["buy", "sell", "buy"]
+    assert [t["shares"] for t in engine.trades] == [12500, 12500, 6666]
+    assert len(engine.trades) == engine.trades_made
 
 
 def test_one_buy_in_uptrend():

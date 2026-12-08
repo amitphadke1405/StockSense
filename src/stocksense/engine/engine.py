@@ -20,6 +20,8 @@ class Engine:
         self.charges_paid = 0.0
         self.trades_made = 0
         self.traded_value = 0.0  # total rupees bought and sold
+        self.trades = []
+        self.today = None
 
     # Returns a table with one row per day and three columns:
     # cash, holdings and total
@@ -29,10 +31,12 @@ class Engine:
         self.charges_paid = 0.0
         self.trades_made = 0
         self.traded_value = 0.0
+        self.trades = []
         rows = {}
         orders = None  # what the strategy wanted yesterday, waiting for today's open
 
         for day in self.get_days():
+            self.today = day
             # move "today" forward for every stock
             for handler in self.handlers.values():
                 handler.set_today(day)
@@ -112,6 +116,16 @@ class Engine:
             if budget > 0:
                 self.do_buy(symbol, budget, opens[symbol], portfolio)
 
+    def log_trade(self, symbol, side, shares, price, charges):
+        self.trades.append({
+            "date": self.today,
+            "symbol": symbol,
+            "side": side,
+            "shares": shares,
+            "price": price,
+            "charges": charges,
+        })
+
     def do_sell(self, symbol, shares, open_price, portfolio):
         price = self.costs.fill_price(open_price, False)
         charges = self.costs.charges(shares * price, False)
@@ -119,6 +133,7 @@ class Engine:
         self.charges_paid += charges
         self.trades_made += 1
         self.traded_value += shares * price
+        self.log_trade(symbol, "sell", shares, price, charges)
 
     def do_buy(self, symbol, budget, open_price, portfolio):
         price = self.costs.fill_price(open_price, True)
@@ -137,3 +152,4 @@ class Engine:
         self.charges_paid += charges
         self.trades_made += 1
         self.traded_value += shares * price
+        self.log_trade(symbol, "buy", shares, price, charges)

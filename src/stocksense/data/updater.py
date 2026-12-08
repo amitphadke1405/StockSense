@@ -9,7 +9,10 @@ import yfinance as yf
 RAW_DIR = Path("data/raw")
 UNIVERSE_FILE = Path("config/universe.txt")
 INDEX = "^NSEI"
+PRICE_COLUMNS = ["Open", "High", "Low", "Close", "Adj Close"]
 
+def drop_blank(df):
+    return df.dropna(subset=PRICE_COLUMNS)
 
 def file_name(symbol):
     return symbol.replace("^", "").replace(".", "_").replace("&", "_") + ".parquet"
@@ -37,7 +40,7 @@ def download(symbol, start, end):
         return df
     df.index = df.index.tz_localize(None).normalize()
     df.index.name = "date"
-    return df
+    return drop_blank(df)
 
 
 def prices_changed(old_row, new_row):
