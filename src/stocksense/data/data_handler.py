@@ -62,3 +62,20 @@ class DataHandler:
         if self._today is None:
             raise ValueError("Call set_today() before reading any data")
         return self._today
+
+class HandlerView:
+    def __init__(self, handler: DataHandler):
+        self._handler = handler
+
+    def trading_days(self) -> list:
+        today = self._handler.latest_prices().name
+        return [d for d in self._handler.trading_days() if d <= today]
+
+    def latest_prices(self) -> pd.Series:
+        return self._handler.latest_prices()
+
+    def last_n_days(self, number_of_days: int) -> pd.DataFrame:
+        return self._handler.last_n_days(number_of_days)
+
+    def get_prices_on(self, date) -> pd.Series:
+        return self._handler.get_prices_on(date)

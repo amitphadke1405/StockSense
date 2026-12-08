@@ -35,3 +35,17 @@ class Portfolio:
         for stock_symbol, shares in self.shares_owned.items():
             value += shares * current_prices[stock_symbol]
         return value
+
+class PortfolioView:
+    def __init__(self, portfolio: Portfolio):
+        self._portfolio = portfolio
+
+    @property
+    def cash(self) -> float:
+        return self._portfolio.cash
+
+    def shares_of(self, stock_symbol: str) -> float:
+        return self._portfolio.shares_of(stock_symbol)
+
+    def total_value(self, current_prices: dict) -> float:
+        return self._portfolio.total_value(current_prices)

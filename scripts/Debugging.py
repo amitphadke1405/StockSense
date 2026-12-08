@@ -1,4 +1,4 @@
-# audit.py - checks the strategies for bugs on real data: costs, time invested, and the engine's accounting
+#checking the strategies for bugs on real data- costs, time invested, and the engine's accounting
 from stocksense.data.data_handler import DataHandler
 from stocksense.data.loader import load_prices
 from stocksense.engine.costs import Costs

@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 
-# The repo's main folder. This file lives at src/stocksense/data/loader.py,
-# so we go 3 folders up to reach the main folder.
-PROJECT_FOLDER = Path(__file__).resolve().parents[3]
+#The repo's main folder.
+
+PROJECT_FOLDER = Path(__file__).resolve().parents[3] #go 3 folders up
 RAW_DATA_FOLDER = PROJECT_FOLDER / "data" / "raw"
 
 # Yahoo's column names  to  my simple names
@@ -20,9 +20,7 @@ COLUMN_NAME_MAP = {
 
 def raw_file_path_for(stock_symbol: str) -> Path:
     # Where the downloaded file for this stock is saved.
-
     # This must follow the same naming rule as scripts/download_data.py.
-    # Example: "RELIANCE.NS" -> data/raw/RELIANCE_NS.parquet
     # 
     file_name = stock_symbol.replace("^", "").replace(".", "_").replace("&", "_")
     return RAW_DATA_FOLDER / f"{file_name}.parquet"

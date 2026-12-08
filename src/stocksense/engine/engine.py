@@ -1,8 +1,8 @@
 import pandas as pd
 
 from stocksense.engine.costs import Costs
-from stocksense.engine.portfolio import Portfolio
-
+from stocksense.engine.portfolio import Portfolio, PortfolioView
+from stocksense.data.data_handler import HandlerView
 
 # Replays history day by day. The strategy decides after seeing today's close,
 # and the trade happens at tomorrow's open, like in real life.
@@ -10,6 +10,7 @@ class Engine:
     def __init__(self, strategy, handlers, cash, start=None, end=None, costs=None):
         self.strategy = strategy
         self.handlers = handlers  # symbol- DataHandler, like {"RELIANCE.NS": handler}
+        self.views = {symbol: HandlerView(h) for symbol, h in handlers.items()}
         self.cash = cash
         self.start = start
         self.end = end
@@ -24,6 +25,7 @@ class Engine:
     # cash, holdings and total
     def run(self):
         portfolio = Portfolio(self.cash)
+        view = PortfolioView(portfolio)
         self.charges_paid = 0.0
         self.trades_made = 0
         self.traded_value = 0.0
@@ -41,7 +43,7 @@ class Engine:
                 self.trade(orders, portfolio, self.get_open_prices())
 
             # today's decision uses data up to today's close, and waits for tomorrow
-            orders = self.strategy.decide(self.handlers, portfolio)
+            orders = self.strategy.decide(self.views, view)
             if orders is not None:
                 self.check_targets(orders, prices)
 
