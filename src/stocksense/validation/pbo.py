@@ -7,36 +7,29 @@ import pandas as pd
 from stocksense.metrics.metrics import TRADING_DAYS, daily_returns
 
 
-def _slice_sharpes(slice_sum: np.ndarray, slice_sum_sq: np.ndarray, slice_n: np.ndarray, idx: tuple[int, ...], scale: float) -> np.ndarray:
+def _slice_sharpes(slice_sum, slice_sum_sq, slice_n, idx, scale):
     n_obs = int(slice_n[list(idx)].sum())
     total = slice_sum[list(idx)].sum(axis=0)
     total_sq = slice_sum_sq[list(idx)].sum(axis=0)
 
     mean = total / n_obs
-    var = (total_sq - n_obs * (mean**2)) / (n_obs - 1)
+    var = (total_sq - n_obs * mean**2) / (n_obs - 1)
     std = np.sqrt(np.maximum(var, 0.0))
 
     sharpes = np.zeros_like(mean, dtype=float)
-    pos_std = std > 0
-    sharpes[pos_std] = (mean[pos_std] / std[pos_std]) * scale
+    has_spread = std > 0
+    sharpes[has_spread] = mean[has_spread] / std[has_spread] * scale
 
-    zero_std = ~pos_std
-    sharpes[zero_std & (mean > 0)] = np.inf
-    sharpes[zero_std & (mean < 0)] = -np.inf
+    flat = ~has_spread
+    sharpes[flat & (mean > 0)] = np.inf
+    sharpes[flat & (mean < 0)] = -np.inf
     return sharpes
 
 
-def probability_of_backtest_overfitting(
-    returns: pd.DataFrame | np.ndarray,
-    n_slices: int = 16,
-    trading_days: int = TRADING_DAYS,
-) -> dict:
-    """Compute Probability of Backtest Overfitting (PBO) via CSCV.
-
-    Implements Bailey, Borwein, Lopez de Prado & Zhu (2017). Partitions the
-    (T x N) return matrix into `n_slices` equal blocks and evaluates all
-    C(n_slices, n_slices / 2) in-sample / out-of-sample combinations.
-    """
+# Probability of Backtest Overfitting (Bailey, Borwein, Lopez de Prado, Zhu 2017).
+# Cut the days into n_slices blocks, try every way of using half as in-sample and half as
+# out-of-sample, and count how often the in-sample winner ends up below the median out of sample.
+def probability_of_backtest_overfitting(returns, n_slices=16, trading_days=TRADING_DAYS):
     if n_slices < 4 or n_slices % 2 != 0:
         raise ValueError("n_slices must be an even integer >= 4")
 
@@ -54,12 +47,9 @@ def probability_of_backtest_overfitting(
     if rows_per_slice < 2:
         raise ValueError("Not enough days for the requested number of slices")
 
-    # Trim the oldest remainder rows so every slice has identical length
     used = rows_per_slice * n_slices
-    trimmed = matrix[-used:]
-    slices = trimmed.reshape(n_slices, rows_per_slice, n_strategies)
+    slices = matrix[-used:].reshape(n_slices, rows_per_slice, n_strategies)
 
-    # Precompute sufficient statistics per slice so all C(S, S/2) splits run fast
     slice_sum = slices.sum(axis=1)
     slice_sum_sq = (slices**2).sum(axis=1)
     slice_n = np.full(n_slices, rows_per_slice, dtype=int)
@@ -69,7 +59,6 @@ def probability_of_backtest_overfitting(
     half = n_slices // 2
 
     logits = []
-    oos_ranks = []
     is_winner_sharpes = []
     oos_winner_sharpes = []
 
@@ -86,41 +75,31 @@ def probability_of_backtest_overfitting(
         equal = float(np.sum(sr_oos == winner_oos))
         rank = less + (equal + 1.0) / 2.0
         omega = rank / (n_strategies + 1.0)
-        logit = math.log(omega / (1.0 - omega))
 
-        logits.append(logit)
-        oos_ranks.append(omega)
+        logits.append(math.log(omega / (1.0 - omega)))
         is_winner_sharpes.append(float(sr_is[winner]))
         oos_winner_sharpes.append(float(winner_oos))
 
-    logits_arr = np.array(logits, dtype=float)
-    oos_ranks_arr = np.array(oos_ranks, dtype=float)
-    is_arr = np.array(is_winner_sharpes, dtype=float)
-    oos_arr = np.array(oos_winner_sharpes, dtype=float)
+    logits = np.array(logits, dtype=float)
+    is_winner_sharpes = np.array(is_winner_sharpes, dtype=float)
+    oos_winner_sharpes = np.array(oos_winner_sharpes, dtype=float)
 
     return {
-        "pbo": float(np.mean(logits_arr < 0.0)),
-        "prob_oos_loss": float(np.mean(oos_arr < 0.0)),
-        "mean_is_winner_sharpe": float(np.mean(is_arr)),
-        "mean_oos_winner_sharpe": float(np.mean(oos_arr)),
-        "median_logit": float(np.median(logits_arr)),
-        "logits": logits_arr,
-        "oos_ranks": oos_ranks_arr,
-        "n_combinations": len(logits_arr),
+        "pbo": float(np.mean(logits <= 0.0)),
+        "prob_oos_loss": float(np.mean(oos_winner_sharpes < 0.0)),
+        "mean_is_winner_sharpe": float(np.mean(is_winner_sharpes)),
+        "mean_oos_winner_sharpe": float(np.mean(oos_winner_sharpes)),
+        "median_logit": float(np.median(logits)),
+        "logits": logits,
+        "oos_ranks": None,
+        "n_combinations": len(logits),
         "n_slices": n_slices,
         "n_strategies": n_strategies,
     }
 
 
-def pbo_from_totals(
-    totals: dict[str, pd.Series],
-    n_slices: int = 16,
-    trading_days: int = TRADING_DAYS,
-) -> dict:
-    """Compute PBO from a mapping of `{strategy_name: equity_curve}`."""
+def pbo_from_totals(totals, n_slices=16, trading_days=TRADING_DAYS):
     if len(totals) < 2:
         raise ValueError("Need at least 2 strategies to compute PBO")
-    returns_df = pd.DataFrame({name: daily_returns(series) for name, series in totals.items()}).dropna()
-    return probability_of_backtest_overfitting(
-        returns_df, n_slices=n_slices, trading_days=trading_days
-    )
+    returns = pd.DataFrame({name: daily_returns(series) for name, series in totals.items()}).dropna()
+    return probability_of_backtest_overfitting(returns, n_slices=n_slices, trading_days=trading_days)

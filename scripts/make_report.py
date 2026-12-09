@@ -19,13 +19,12 @@ start = days[260]
 
 strategies = [
     ("Buy and hold", BuyAndHold(symbol)),
-    ("200 day average", MovingAverage(symbol)),
-    ("12-1 momentum", Momentum(symbol)),
-    ("Mean reversion", MeanReversion(symbol)),
+    ("Average 200", MovingAverage(symbol)),
+    ("Momentum 252", Momentum(symbol)),
+    ("Reversion 2", MeanReversion(symbol)),
 ]
 
 registry = TrialRegistry()
-
 runs = []
 for name, strategy in strategies:
     engine = Engine(strategy, {symbol: DataHandler.for_stock(symbol)}, 100000, start=start)
@@ -38,5 +37,4 @@ Path("output").mkdir(exist_ok=True)
 path = f"output/{file_name}_report.html"
 make_report(runs, f"{symbol} strategy comparison", path)
 print("saved", path)
-
 print(registry.count(symbol), "strategy variants tried on", symbol, "so far")
