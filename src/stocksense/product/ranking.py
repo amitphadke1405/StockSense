@@ -8,7 +8,7 @@ from stocksense.validation.candidates import candidates as default_candidates
 from stocksense.validation.pbo import pbo_from_totals
 from stocksense.validation.registry import TrialRegistry
 from stocksense.validation.statistics import block_bootstrap_ci, deflated_sharpe, psr_from_total
-
+from stocksense.product.today import action
 
 def _count_oos_trades(trades, oos_start):
     return sum(1 for trade in trades if pd.Timestamp(trade["date"]) >= oos_start)
@@ -51,10 +51,6 @@ def _verdict(oos_sharpe, dsr, ci_low):
     return "Not enough evidence"
 
 
-# Runs every candidate from the first day, then compares them after a warm-up period.
-# The days after the warm-up are split in time: the earlier part is "in-sample", the later part
-# (oos_fraction of it) is the recent period the ranking is based on. The DSR accounts for the
-# number of candidates tried, and PBO describes how reliable picking a winner from the group is.
 def rank_strategies(
     prices,
     symbol,
@@ -154,6 +150,7 @@ def rank_strategies(
         rows.append(
             {
                 "strategy": name,
+                "today": action(engine.next_orders, table["holdings"].iloc[-1] > 0, symbol),
                 "oos_sharpe": oos_sr,
                 "oos_cagr": float(cagr(oos_total)),
                 "oos_max_drawdown": float(max_drawdown(oos_total)),

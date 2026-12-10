@@ -210,6 +210,10 @@ def show_ranking(result, past):
     if result["pbo"] is not None and result["pbo"] >= 0.5:
         st.warning("The best-looking strategy on past data often did worse afterwards.")
 
+    st.caption(
+        f"Today's signal uses the close of {result['oos_end']:%d %b %Y}, "
+        "to be traded at the next day's open. Trust it only as much as its verdict."
+    )
     table = result["table"]
     bars = alt.Chart(table[["strategy", "oos_sharpe"]]).mark_bar(cornerRadiusEnd=3).encode(
         x=alt.X("oos_sharpe:Q", title="Sharpe in the recent period (higher is better)"),
@@ -223,6 +227,7 @@ def show_ranking(result, past):
         {
             "Strategy": table["strategy"],
             "Verdict": table["verdict"],
+            "Today's signal": table["today"],
             "Recent Sharpe": table["oos_sharpe"].map(num),
             "Recent growth": table["oos_cagr"].map(pct),
             "Worst fall": table["oos_max_drawdown"].map(pct),
