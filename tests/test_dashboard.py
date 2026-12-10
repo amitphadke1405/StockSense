@@ -38,6 +38,7 @@ def test_dashboard_buy_and_hold_momentum_and_ranking(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     at = AppTest.from_file(DASHBOARD_PATH, default_timeout=30)
+    at.session_state["page"] = "trade"
     at.run()
     assert not at.exception
 

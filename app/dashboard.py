@@ -2,6 +2,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from stocksense.product.longview import show_longterm
+from stocksense.product.home import go, show_home
 from stocksense.data.loader import load_prices
 from stocksense.data.updater import update_all, update_one
 from stocksense.engine.costs import Costs
@@ -240,19 +242,28 @@ def show_ranking(result, past):
 
 st.set_page_config(page_title="StockSense", page_icon="📈", layout="wide")
 st.markdown(STYLE, unsafe_allow_html=True)
-st.title("StockSense")
-st.markdown("Test a trading strategy on real stock history, and see if it's skill or luck.")
+# st.title("StockSense")
+# st.markdown("Test a trading strategy on real stock history, and see if it's skill or luck.")
 
 symbols = available_symbols()
 if not symbols:
     st.error("No local stock data found. Run scripts/download_data.py first.")
     st.stop()
 
+page = st.session_state.get("page", "home")
+if page == "home":
+    show_home()
+    st.stop()
+
+st.title("StockSense")
+
 with st.sidebar:
+    st.button("Home", on_click=go, args=("home",), width="stretch")
     st.header("Setup")
     start_at = symbols.index("RELIANCE.NS") if "RELIANCE.NS" in symbols else 0
     symbol = st.selectbox("Stock", symbols, index=start_at, format_func=short_name)
-    cash = st.number_input("Starting cash (INR)", min_value=1000.0, value=100000.0, step=10000.0)
+    if page == "trade":
+        cash = st.number_input("Starting cash (INR)", min_value=1000.0, value=100000.0, step=10000.0)
 
     with st.expander("Broker costs"):
         brokerage_pct = st.number_input("Brokerage (%)", 0.0, 2.0, 0.0, 0.01)
@@ -282,6 +293,9 @@ first_day = prices.index.min().date()
 last_day = prices.index.max().date()
 st.caption(f"{short_name(symbol)}, prices up to {last_day:%d %b %Y}")
 
+if page == "invest":
+    show_longterm(symbol, prices, symbols, costs, short_name, auto_update)
+    st.stop()
 backtest_tab, ranking_tab = st.tabs(["Backtest", "Strategy Ranking"])
 
 with backtest_tab:

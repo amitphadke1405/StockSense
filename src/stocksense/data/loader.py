@@ -48,3 +48,14 @@ def load_prices(stock_symbol: str) -> pd.DataFrame:
     # Make sure the oldest day comes first.
     prices = prices.sort_index()
     return prices
+
+def load_real_prices(stock_symbol):
+    raw = pd.read_parquet(raw_file_path_for(stock_symbol)).sort_index()
+    splits = raw["Stock Splits"].fillna(0)
+    ratios = splits.replace(0, 1)
+    later = ratios[::-1].cumprod()[::-1] / ratios
+    return pd.DataFrame({
+        "price": raw["Close"] * later,
+        "split": splits,
+        "dividend": raw["Dividends"].fillna(0) * later,
+    })
