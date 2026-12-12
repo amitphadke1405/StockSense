@@ -1,5 +1,5 @@
 import pandas as pd
-
+from stocksense.data import updater
 from stocksense.data.updater import drop_blank
 
 
@@ -26,3 +26,44 @@ def test_blank_row_is_dropped():
 
 def test_complete_rows_stay():
     assert len(drop_blank(make_rows(12.5))) == 3
+
+#saves two days, then pretends Yahoo sends three
+def fake_update(last_close, tmp_path, monkeypatch):
+    old = make_rows(12.5).iloc[:2]
+    old.index.name = "date"
+    path = tmp_path / "AAA_NS.parquet"
+    old.to_parquet(path)
+
+    class FakeTicker:
+        def __init__(self, symbol):
+            pass
+
+        def history(self, **kwargs):
+            rows = make_rows(last_close)
+            rows.index = rows.index.tz_localize("Asia/Kolkata")
+            return rows
+
+    monkeypatch.setattr(updater, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(updater, "last_done_day", lambda: pd.Timestamp("2026-12-07"))
+    monkeypatch.setattr(updater.yf, "Ticker", FakeTicker)
+
+    message = updater.update_one("AAA.NS")
+    return message, pd.read_parquet(path)
+
+
+def test_adds_new_day(tmp_path, monkeypatch):
+    message, saved = fake_update(12.5, tmp_path, monkeypatch)
+    assert message == "added 1 new days"
+    assert len(saved) == 3
+
+
+def test_blank_day_not_saved(tmp_path, monkeypatch):
+    message, saved = fake_update(None, tmp_path, monkeypatch)
+    assert message == "no new trading days"
+    assert len(saved) == 2
+
+
+def test_big_jump_not_saved(tmp_path, monkeypatch):
+    message, saved = fake_update(30.0, tmp_path, monkeypatch)
+    assert message.startswith("SKIPPED")
+    assert len(saved) == 2
