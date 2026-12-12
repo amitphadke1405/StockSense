@@ -1,4 +1,4 @@
-# updater.py - brings the raw price files up to the latest completed trading day
+# updater.py-brings the raw price files up to the latest completed trading day
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -24,17 +24,17 @@ def get_symbols():
 
 
 def last_done_day():
-    # india time = utc + 5:30
+    #india time = utc + 5:30
     now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     day = now.date()
-    # market closes 3:30 pm, wait till 4 pm so the last candle is final
+    #market closes 3:30pm, 4pm is taken as safer time
     if now.hour < 16:
         day = day - timedelta(days=1)
     return pd.Timestamp(day)
 
 
 def download(symbol, start, end):
-    # yfinance treats the end date as exclusive, so adding one day
+    #yfinance treats the end date as exclusive,so adding one day
     df = yf.Ticker(symbol).history(start=start, end=end + pd.Timedelta(days=1),auto_adjust=False)
     if df.empty:
         return df
@@ -44,7 +44,7 @@ def download(symbol, start, end):
 
 
 def prices_changed(old_row, new_row):
-    # Close changes on splits/bonus, Adj Close changes on dividends too
+    #Closing changes on splits/bonus, Adj Close changes on dividends too
     for col in ["Close", "Adj Close"]:
         if col in old_row.index and col in new_row.index:
             if abs(new_row[col] / old_row[col] - 1) > 0.001:
@@ -64,7 +64,7 @@ def rows_ok(new, last_close):
 
 
 def redo_full(symbol, path, first_day, cutoff):
-    # old history is stale, fetch everything again from the same first day
+    
     full = download(symbol, first_day, cutoff)
     if full.empty:
         return "FAILED: full download was empty"
