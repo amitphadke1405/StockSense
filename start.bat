@@ -9,6 +9,7 @@ if not exist .venv\ready (
 )
 echo Checking price data...
 .venv\Scripts\python scripts\download_data.py
+.venv\Scripts\python -m stocksense.data.updater
 .venv\Scripts\python -m streamlit run app\dashboard.py
 pause
 exit /b

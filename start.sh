@@ -12,4 +12,5 @@ fi
 
 echo "Checking price data..."
 .venv/bin/python scripts/download_data.py
+.venv/bin/python -m stocksense.data.updater
 .venv/bin/python -m streamlit run app/dashboard.py

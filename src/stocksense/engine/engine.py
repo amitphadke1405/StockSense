@@ -4,8 +4,6 @@ from stocksense.engine.costs import Costs
 from stocksense.engine.portfolio import Portfolio, PortfolioView
 from stocksense.data.data_handler import HandlerView
 
-# Replays history day by day.The strategy decides after seeing today's close,
-# and the trade happens at tomorrow's open
 class Engine:
     def __init__(self, strategy, handlers, cash, start=None, end=None, costs=None):
         self.strategy = strategy

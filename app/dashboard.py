@@ -38,6 +38,14 @@ ABOUT = {
     "Mean reversion": "Buy after an unusually sharp fall and sell when the price returns to its average.",
 }
 
+VERDICT_HELP = """
+**Promising**: strong signs that it is more than luck, but no guarantee.  
+**Uncertain**: some good signs, but luck cannot be ruled out.  
+**Not enough evidence**: it made gains for its risk, but they could easily be luck.  
+**No edge / No OOS edge**: no reward for the risk taken (OOS means the recent period).  
+**Baseline**: buy and hold, which the others are compared with.
+"""
+
 
 def short_name(symbol):
     return "NIFTY 50" if symbol == "^NSEI" else symbol.removesuffix(".NS")
@@ -188,6 +196,7 @@ def show_backtest(res):
         st.dataframe(comparison_table(res), width="stretch", hide_index=True)
 
     with st.expander("Skill or Luck Check"):
+        st.caption(VERDICT_HELP)
         m1, m2, m3 = st.columns(3)
         m1.metric("Verdict", "Baseline" if is_hold else res["verdict"])
         m2.metric(
@@ -285,6 +294,7 @@ def show_ranking(result, past):
             }
         )
         shown.loc[shown["Strategy"] == "Buy and hold", ["Verdict", "Warnings"]] = ["Baseline", ""]
+        st.caption(VERDICT_HELP)
         st.dataframe(shown, width="stretch", hide_index=True)
 
 
